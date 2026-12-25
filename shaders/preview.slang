@@ -1,3 +1,4 @@
+#define PREVIEW_EMISSION_TABLE 1
 #include "includes/core.slang"
 #include "includes/sobol_burley.slang"
 
@@ -15,6 +16,7 @@ struct PushConstants
 
     uint2 resolution;
     Light *lights;
+    float2 *emissions;
 };
 
 [shader("compute")]

@@ -325,8 +325,15 @@ pub extern "C" fn app_add_mesh(app: *mut Glim, mesh: FfiMesh) {
 
         let target_mesh = &mut app.meshes[index];
 
-        // a zero multiplier removes the mesh from the light tree and emission lookups entirely
-        let emissive = mesh.emissive && mesh.emission_multiplier > 0.0;
+        // Preview keeps initially dark emitters editable. Store a stable slot before
+        // geometry is regrouped by transparency and shadow flags.
+        let emissive = mesh.emissive && (app.config.is_preview || mesh.emission_multiplier > 0.0);
+        let mut emission = crate::mesh::emission_settings(mesh.emission_multiplier, mesh.emission_range);
+        if app.config.is_preview && emissive {
+            let slot = app.preview_emissions.len();
+            app.preview_emissions.push(emission);
+            emission = [slot as f32, 0.0];
+        }
 
         let mut fix_seams = mesh.fix_seams;
 
@@ -334,7 +341,6 @@ pub extern "C" fn app_add_mesh(app: *mut Glim, mesh: FfiMesh) {
             fix_seams = false;
         }
 
-        let emission = crate::mesh::emission_settings(mesh.emission_multiplier, mesh.emission_range);
         Mesh::append_ffi_mesh(
             target_mesh,
             mesh,
@@ -403,12 +409,25 @@ pub extern "C" fn app_clear_lights(app: *mut Glim) -> bool {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn app_set_preview_emission(app: *mut Glim, index: u32, multiplier: f32, range: f32) {
+    // Only called in the update window between app_clear_lights and app_upload_lights.
+    let Some(app) = (unsafe { app.as_mut() }) else { return };
+    if let Some(slot) = app.preview_emissions.get_mut(index as usize) {
+        let settings = crate::mesh::emission_settings(multiplier, range);
+        if *slot != settings {
+            *slot = settings;
+            app.preview_emissions_dirty = true;
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn app_upload_lights(app: *mut Glim) {
     if app.is_null() {
         return;
     }
 
-    LIGHT_UPDATE_REQUESTED.store(true, Ordering::Relaxed);
+    LIGHT_UPDATE_REQUESTED.store(true, Ordering::Release);
 }
 
 #[unsafe(no_mangle)]

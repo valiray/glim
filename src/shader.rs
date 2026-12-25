@@ -495,4 +495,5 @@ pub struct PreviewPushConstants {
 
     pub resolution: [u32; 2],
     pub lights: vk::DeviceAddress,
+    pub emissions: vk::DeviceAddress,
 }

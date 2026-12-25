@@ -102,6 +102,8 @@ pub struct Glim {
 
     pub meshes: [Mesh; GEOMETRIES_VARIANTS],
 
+    pub preview_emissions: Vec<[f32; 2]>,
+    pub preview_emissions_dirty: bool,
     pub cpu_lights: Vec<Light>,
     // cpu_lights[i] was added as light cpu_lights_source_index[i], empty if not sorted
     pub cpu_lights_source_index: Vec<u32>,
@@ -683,7 +685,9 @@ fn render_preview(app: &mut Glim) {
     update_render_target(app, &preview_settings);
     bind_preview_shader(app);
 
+    let mut emissions = upload_buffer_or_empty(&app.vk, "Preview emissions", &app.preview_emissions, 8);
     let mut push = PreviewPushConstants {
+        emissions: emissions.gpu_address,
         rt: app.rt_data(),
         sample_index: 0,
         sample_count: app.config.direct_emission_samples,
@@ -736,6 +740,13 @@ fn render_preview(app: &mut Glim) {
         }
 
         if LIGHT_UPDATE_REQUESTED.load(Ordering::Acquire) {
+            // Consume emission edits before upload_lights releases the update window.
+            if app.preview_emissions_dirty {
+                let bytes = unsafe { app.preview_emissions.align_to::<u8>().1 };
+                app.vk.upload_buffer(bytes, emissions.buffer);
+                app.preview_emissions_dirty = false;
+                app.preview_initialized = false;
+            }
             let changed = app.upload_lights();
             if changed {
                 app.preview_initialized = false;
@@ -805,6 +816,7 @@ fn render_preview(app: &mut Glim) {
     }
 
     unsafe { app.vk.device.device_wait_idle().unwrap() };
+    emissions.destroy(&app.vk);
     host.destroy(&mut app.vk);
 }
 
@@ -1296,6 +1308,8 @@ impl Glim {
             meshes,
             preview_host,
             config: config,
+            preview_emissions: Vec::new(),
+            preview_emissions_dirty: false,
             cpu_lights: Vec::new(),
             cpu_lights_source_index: Vec::new(),
             preview_shader: ComputeShader::null(),
@@ -1353,7 +1367,7 @@ impl Glim {
 
     fn upload_lights(&mut self) -> bool {
         if self.cpu_lights.len() == 0 {
-            LIGHT_UPDATE_REQUESTED.store(false, Ordering::Relaxed);
+            LIGHT_UPDATE_REQUESTED.store(false, Ordering::Release);
             return false;
         }
 
@@ -1362,7 +1376,7 @@ impl Glim {
         let fingerprint = h.finish();
 
         if self.cpu_lights_hash == fingerprint {
-            LIGHT_UPDATE_REQUESTED.store(false, Ordering::Relaxed);
+            LIGHT_UPDATE_REQUESTED.store(false, Ordering::Release);
             return false;
         }
 
@@ -1414,7 +1428,7 @@ impl Glim {
 
         self.cpu_lights_hash = fingerprint;
 
-        LIGHT_UPDATE_REQUESTED.store(false, Ordering::Relaxed);
+        LIGHT_UPDATE_REQUESTED.store(false, Ordering::Release);
         true
     }
 

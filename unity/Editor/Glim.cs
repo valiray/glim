@@ -115,6 +115,8 @@ namespace Glim
         public List<CookiePixelsData> cookies = new();
         public List<AlphaPixelsData> alphas = new();
         public List<Glim.MeshData> sceneMesh = new();
+        // Same order as emissive submeshes passed to app_add_mesh.
+        public List<MeshRenderer> previewEmitters = new();
         public List<BakeContextGroup> groups = new();
 
         public List<Vector4> probePositions = new();
@@ -854,6 +856,9 @@ namespace Glim
             var alphaLookup = new Dictionary<Texture, int>();
             foreach (var mesh in sceneMesh)
             {
+                if (isPreview && mesh.emissive)
+                    previewEmitters.Add(mesh.emissionSource);
+
                 if (!mesh.alphaTexture)
                 {
                     mesh.alphaTextureIndex = -1;
@@ -1165,6 +1170,7 @@ namespace Glim
             public float transmission;
             public float emissionMultiplier = 1.0f;
             public float emissionRange;
+            public MeshRenderer emissionSource;
             // from GlimRendererSettings
             public bool shadowTerminator = true;
         }
@@ -1447,6 +1453,7 @@ namespace Glim
                         alphaBlend = alphaBlend,
                         alphaIntensity = alphaIntensity,
                         transmission = alphaBlend ? transmission : 0.0f,
+                        emissionSource = mr,
                         emissionMultiplier = emissionMultiplier,
                         emissionRange = rendererSettings ? Mathf.Max(0.0f, rendererSettings.emissionRange) : 0.0f,
                         shadowTerminator = shadowTerminator,

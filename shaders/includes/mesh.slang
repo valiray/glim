@@ -215,6 +215,10 @@ struct Surface
         surface.shadowTerminator = v0.ShadowTerminator();
         // stored in the free zw of the third main uv entry, see mesh.rs
         float2 emissionSettings = surface.emissive ? Push.rt.mainUVs[primitiveID * 3 + 2].zw : float2(0.0);
+#ifdef PREVIEW_EMISSION_TABLE
+        if (surface.emissive)
+            emissionSettings = Push.emissions[uint(emissionSettings.x)];
+#endif
         surface.emissionMultiplier = emissionSettings.x;
         surface.emissionBoost = emissionSettings.y;
         surface.resolution = v0.Resolution();

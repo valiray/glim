@@ -191,16 +191,10 @@ namespace Glim
             var ftraceLightmaps = rootObjects.FirstOrDefault(x => x.gameObject.name == "!ftraceLightmaps");
             if (ftraceLightmaps != null)
             {
-                // bakery is breaking directional lightmaps, need to remove this from scene
-                // bakery always creates this object just by having the "Render Lightmap" window open
-                // so make sure to close it and reopen the scene
-                bool confirmed = EditorUtility.DisplayDialog("Remove bakery script", "Remove the hidden Bakery !ftraceLightmaps GameObject to prevent conflicts.", "Continue");
-                if (confirmed)
-                {
-                    GameObject.DestroyImmediate(ftraceLightmaps.gameObject);
-                    EditorSceneManager.MarkSceneDirty(scene);
-                    rootObjects = scene.GetRootGameObjects().Where(x => x.activeInHierarchy);
-                }
+                // Bakery's hidden object interferes with directional lightmaps.
+                GameObject.DestroyImmediate(ftraceLightmaps.gameObject);
+                EditorSceneManager.MarkSceneDirty(scene);
+                rootObjects = scene.GetRootGameObjects().Where(x => x.activeInHierarchy);
             }
 
             var lights = rootObjects.SelectMany(x => x.GetComponentsInChildren<Light>(false)).ToArray();

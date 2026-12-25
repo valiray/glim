@@ -34,6 +34,10 @@ Material uses the Double Sided Global Illumination setting of each material.")]
 Only affects materials with baked emission. 0 removes it as a light source.")]
         [Min(0.0f)] public float emissionMultiplier = 1.0f;
 
+        [Tooltip(@"Extends baked emission without changing the visible material. 0 keeps physical falloff.
+Higher values boost distant lighting more than nearby lighting, up to 9x. This is not a cutoff distance.")]
+        [Min(0.0f)] public float emissionRange = 0.0f;
+
         [Tooltip(
 @"How much light passes through the opaque part of alpha blended (Transparent) materials, tinted by their albedo.
 0: shadows are only reduced by the material alpha (1 - alpha).

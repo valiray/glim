@@ -272,6 +272,15 @@ namespace Glim
                 {
                     Bindings.app_add_light(_app, light);
                 }
+                for (int i = 0; i < _context.previewEmitters.Count; i++)
+                {
+                    var renderer = _context.previewEmitters[i];
+                    if (!renderer) continue;
+                    renderer.TryGetComponent<GlimRendererSettings>(out var settings);
+                    Bindings.app_set_preview_emission(_app, (uint)i,
+                        settings ? settings.emissionMultiplier : 1f,
+                        settings ? settings.emissionRange : 0f);
+                }
                 Bindings.app_upload_lights(_app);
             }
         }
@@ -995,6 +1004,7 @@ namespace Glim
                                     alpha_intensity = data.alphaIntensity,
                                     transmission = data.alphaBlend ? data.transmission : 0.0f,
                                     emission_multiplier = data.emissionMultiplier,
+                                    emission_range = data.emissionRange,
                                     shadow_terminator = data.shadowTerminator,
                                 };
 

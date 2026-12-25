@@ -201,6 +201,9 @@ namespace Glim
         public static extern void app_upload_lights(IntPtr app);
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void app_set_preview_emission(IntPtr app, uint index, float multiplier, float range);
+
+        [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
         [return: MarshalAs(UnmanagedType.I1)]
         public static extern bool app_clear_lights(IntPtr app);
 
@@ -336,6 +339,7 @@ namespace Glim
             public float emission_multiplier;
 
             [MarshalAs(UnmanagedType.I1)] public bool shadow_terminator;
+            public float emission_range;
         }
 
         public enum LightType : byte

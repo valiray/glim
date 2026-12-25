@@ -1169,6 +1169,7 @@ namespace Glim
             // only with alphaBlend, from GlimRendererSettings
             public float transmission;
             public float emissionMultiplier = 1.0f;
+            public float emissionRange;
             // from GlimRendererSettings
             public bool shadowTerminator = true;
         }
@@ -1452,6 +1453,7 @@ namespace Glim
                         alphaIntensity = alphaIntensity,
                         transmission = alphaBlend ? transmission : 0.0f,
                         emissionMultiplier = emissionMultiplier,
+                        emissionRange = rendererSettings ? Mathf.Max(0.0f, rendererSettings.emissionRange) : 0.0f,
                         shadowTerminator = shadowTerminator,
                     };
 

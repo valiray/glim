@@ -92,6 +92,18 @@ float3 SampleSurfaceEmission(Surface surface)
     return SampleEmission(surface.coords, surface.lightmapGroup).rgb * surface.emissionMultiplier;
 }
 
+// Apply only to light reaching another surface or probe, never camera-visible emission.
+float3 SampleIncidentEmission(Surface surface, float3 receiver)
+{
+    float3 emission = SampleSurfaceEmission(surface);
+    if (surface.emissionBoost == 0.0)
+        return emission;
+
+    float3 delta = surface.P - receiver;
+    float d2 = dot(delta, delta);
+    return emission * (1.0 + surface.emissionBoost * (d2 / (1.0 + d2)));
+}
+
 float4 SampleCookie(float2 uv, uint index)
 {
     Texture2D tex = Cookies[NonUniformResourceIndex(index)];

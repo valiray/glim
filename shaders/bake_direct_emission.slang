@@ -104,7 +104,7 @@ void main(uint3 threadID: SV_DispatchThreadID)
 
         if (surface.emissive)
         {
-            float3 emission = SampleSurfaceEmission(surface) * color.a;
+            float3 emission = SampleIncidentEmission(surface, positionWS) * color.a;
 
             if (any(emission > 0.0))
             {

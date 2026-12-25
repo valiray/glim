@@ -108,7 +108,7 @@ void main(uint3 threadID: SV_DispatchThreadID)
             float3 bounceAlbedo = SampleAlbedo(surface.coords, surface.lightmapGroup).rgb;
             if (surface.emissive)
             {
-                float3 bounceEmission = SampleSurfaceEmission(surface);
+                float3 bounceEmission = SampleIncidentEmission(surface, ray.P);
                 color.rgb += bounceEmission * throughput;
             }
 

@@ -334,6 +334,7 @@ pub extern "C" fn app_add_mesh(app: *mut Glim, mesh: FfiMesh) {
             fix_seams = false;
         }
 
+        let emission = crate::mesh::emission_settings(mesh.emission_multiplier, mesh.emission_range);
         Mesh::append_ffi_mesh(
             target_mesh,
             mesh,
@@ -341,6 +342,7 @@ pub extern "C" fn app_add_mesh(app: *mut Glim, mesh: FfiMesh) {
             &app.groups,
             fix_seams,
             emissive,
+            emission,
         );
     }));
 

@@ -53,6 +53,8 @@ pub struct FfiMesh {
 
     /// smooth surface shadow ray offset (Cycles shadow terminator geometry offset 0.1), off is 0
     pub shadow_terminator: bool,
+    /// Artistic range control in world units. Zero keeps physical falloff.
+    pub emission_range: f32,
 }
 
 // must match core.slang
@@ -244,6 +246,17 @@ fn compute_chart_ids(vertices: &[Vertex], indices: &[u32], vertex_base: u32) -> 
         .collect()
 }
 
+pub fn emission_settings(multiplier: f32, range: f32) -> [f32; 2] {
+    let multiplier = if multiplier.is_finite() { multiplier.max(0.0) } else { 1.0 };
+    // Precompute the range term of 1 + 8 * r²/(1+r²) * d²/(1+d²).
+    let boost = if range.is_finite() && range > 0.0 {
+        8.0 / (1.0 + range.recip().powi(2))
+    } else {
+        0.0
+    };
+    [multiplier, boost]
+}
+
 impl Mesh {
     pub fn append_ffi_mesh(
         &mut self,
@@ -252,6 +265,7 @@ impl Mesh {
         groups: &[LightmapGroup],
         fix_seams: bool,
         emissive: bool,
+        emission: [f32; 2],
     ) {
         let vertex_count = mesh.vertices_length as usize;
         let index_count = mesh.indices_length as usize;
@@ -340,18 +354,12 @@ impl Mesh {
             0.0
         };
 
-        let emission_multiplier = if mesh.emission_multiplier.is_finite() {
-            mesh.emission_multiplier.max(0.0)
-        } else {
-            1.0
-        };
-
         // per triangle data in the free zw of the 3 entries
         // see TriangleAlpha in core.slang and Surface::Get in mesh.slang
         let alpha_data = [
             [packed, cutoff],
             [alpha_intensity, transmission],
-            [emission_multiplier, 0.0],
+            emission,
         ];
 
         match system {

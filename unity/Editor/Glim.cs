@@ -551,7 +551,8 @@ namespace Glim
                         bool holeFilling = lightmapGroup.holeFilling;
                         float worldScaleExponent = lightmapGroup.scaleExponent;
                         bool split = lightmapGroup.packingType == UVPackingType.SplitCharts;
-                        var packer = UVPacking.uvpacker_create(lightmapGroup.Width, lightmapGroup.Height, lightmapGroup.packingIterations, bruteForce, holeFilling, split, worldScaleExponent);
+                        uint packingIterations = config.is_preview ? 5u : lightmapGroup.packingIterations;
+                        var packer = UVPacking.uvpacker_create(lightmapGroup.Width, lightmapGroup.Height, packingIterations, bruteForce, holeFilling, split, worldScaleExponent);
                         string progressTitle = $"Packing UVs (group {groupIndex + 1}/{groupMap.Count})";
                         try
                         {

@@ -185,8 +185,27 @@ namespace Glim
             }
         }
 
+        static Vector2[] _previewEmissions = Array.Empty<Vector2>();
+
         static void UpdatePreviewLights()
         {
+            var emitters = _context.previewEmitters;
+            bool changed = _previewEmissions.Length != emitters.Count;
+            if (changed)
+                _previewEmissions = new Vector2[emitters.Count];
+            for (int i = 0; i < emitters.Count; i++)
+            {
+                var renderer = emitters[i];
+                if (!renderer) continue;
+                renderer.TryGetComponent<GlimRendererSettings>(out var settings);
+                var value = settings ? new Vector2(settings.emissionMultiplier, settings.emissionRange) : Vector2.right;
+                if (_previewEmissions[i].Equals(value)) continue;
+                _previewEmissions[i] = value;
+                changed = true;
+            }
+            if (changed)
+                Bindings.bake_set_emissions(_job, _previewEmissions, (uint)emitters.Count);
+
             if (_context.unityLights.Count != _context.bakeLights.Count)
             {
                 return;
@@ -715,6 +734,7 @@ namespace Glim
             _context = null;
             _progress = 0f;
             _bakeMessage = "";
+            _previewEmissions = Array.Empty<Vector2>();
             _isPreview = false;
             _cancelRequested = false;
             if (_progressID != -1)

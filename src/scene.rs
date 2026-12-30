@@ -57,6 +57,7 @@ pub struct FfiInstance {
 
     /// scales the emission of this mesh, on top of the global emissive multiplier
     pub emission_multiplier: f32,
+    pub emission_range: f32,
 
     pub fix_seams: bool,
     pub no_shadows: bool,
@@ -199,7 +200,7 @@ fn pack_material(instance: &FfiInstance, material: &InstanceMaterial) -> [[f32; 
             finite_or(material.alpha_intensity, 1.0).max(0.0),
             transmission,
         ],
-        [finite_or(instance.emission_multiplier, 1.0).max(0.0), 0.0],
+        crate::mesh::emission_settings(instance.emission_multiplier, instance.emission_range),
     ]
 }
 
@@ -246,6 +247,15 @@ pub fn build_meshes(app: &mut Glim) {
         }
 
         let data = &instance.data;
+        // One slot per emissive renderer, shared by its submeshes.
+        let slot = app.preview_emissions.len();
+        if app.config.is_preview && scene.materials[instance.materials_start..][..instance.materials_count]
+            .iter().any(|m| m.emissive)
+        {
+            app.preview_emissions.push(crate::mesh::emission_settings(
+                data.emission_multiplier, data.emission_range,
+            ));
+        }
         let mesh = &scene.meshes[data.mesh as usize];
         let resolution = app.groups[data.lightmap_group as usize].settings.width;
 
@@ -275,14 +285,17 @@ pub fn build_meshes(app: &mut Glim) {
         for i in 0..instance.materials_count {
             let material = &scene.materials[instance.materials_start + i];
             let target = &mut app.meshes[variant_index(data, material)];
-            let packed_material = pack_material(data, material);
+            let mut packed_material = pack_material(data, material);
+            if app.config.is_preview && material.emissive {
+                packed_material[2] = [slot as f32, 0.0];
+            }
 
             let mut flags = 0;
             if material.backface_gi {
                 flags |= Vertex::BACKFACE_GI_BIT;
             }
             // a zero multiplier removes the mesh from the light tree and emission lookups entirely
-            if material.emissive && data.emission_multiplier > 0.0 {
+            if material.emissive && (app.config.is_preview || data.emission_multiplier > 0.0) {
                 flags |= Vertex::EMISSIVE_BIT;
             }
             if data.fix_seams && !app.config.is_preview {

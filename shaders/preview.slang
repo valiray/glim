@@ -1,3 +1,4 @@
+#define PREVIEW_EMISSION_TABLE 1
 #include "includes/core.slang"
 #include "includes/sobol_burley.slang"
 
@@ -15,6 +16,7 @@ struct PushConstants
 
     uint2 resolution;
     Light *lights;
+    float2 *emissions;
 };
 
 [shader("compute")]
@@ -108,7 +110,7 @@ void main(uint3 threadID: SV_DispatchThreadID)
             float3 bounceAlbedo = SampleAlbedo(surface.coords, surface.lightmapGroup).rgb;
             if (surface.emissive)
             {
-                float3 bounceEmission = SampleSurfaceEmission(surface);
+                float3 bounceEmission = SampleIncidentEmission(surface, ray.P);
                 color.rgb += bounceEmission * throughput;
             }
 

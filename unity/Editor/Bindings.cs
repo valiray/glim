@@ -235,6 +235,9 @@ namespace Glim
         public static extern void bake_cancel(IntPtr job);
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void bake_set_emissions(IntPtr job, Vector2[] values, uint count);
+
+        [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
         public static extern void bake_set_lights(IntPtr job, Light[] lights, uint count);
 
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
@@ -414,6 +417,7 @@ namespace Glim
             public Vector2 output_offset;
 
             public float emission_multiplier;
+            public float emission_range;
 
             [MarshalAs(UnmanagedType.I1)] public bool fix_seams;
             [MarshalAs(UnmanagedType.I1)] public bool no_shadows;

@@ -368,6 +368,7 @@ mod tests {
                 output_scale: Vec2::ONE,
                 output_offset: Vec2::ZERO,
                 emission_multiplier: 1.0,
+                emission_range: 0.0,
                 fix_seams,
                 no_shadows: false,
                 shadow_terminator: true,

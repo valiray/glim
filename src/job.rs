@@ -44,6 +44,7 @@ pub struct JobShared {
     cancel: AtomicBool,
     state: Mutex<JobState>,
     /// lights to replace the current ones with, taken by the preview at the start of a frame
+    emissions: Mutex<Option<Vec<[f32; 2]>>>,
     lights: Mutex<Option<Vec<Light>>>,
     probes: Mutex<Vec<SHProbeL2>>,
 }
@@ -58,6 +59,7 @@ impl JobShared {
             coordinate_system,
             cancel: AtomicBool::new(false),
             state: Mutex::new(JobState::Running),
+            emissions: Mutex::new(None),
             lights: Mutex::new(None),
             probes: Mutex::new(Vec::new()),
         }
@@ -65,6 +67,10 @@ impl JobShared {
 
     pub fn is_cancelled(&self) -> bool {
         self.cancel.load(Ordering::Relaxed)
+    }
+
+    pub fn take_emissions(&self) -> Option<Vec<[f32; 2]>> {
+        lock(&self.emissions).take()
     }
 
     pub fn take_lights(&self) -> Option<Vec<Light>> {
@@ -187,6 +193,18 @@ pub extern "C" fn bake_cancel(job: *const BakeJob) {
     if let Some(job) = unsafe { job.as_ref() } {
         job.shared.cancel.store(true, Ordering::Relaxed);
     }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bake_set_emissions(job: *const BakeJob, values: *const [f32; 2], count: u32) {
+    let Some(job) = (unsafe { job.as_ref() }) else { return };
+    if values.is_null() || count == 0 {
+        return;
+    }
+    let values = unsafe { slice::from_raw_parts(values, count as usize) };
+    *lock(&job.shared.emissions) = Some(values.iter()
+        .map(|&[multiplier, range]| crate::mesh::emission_settings(multiplier, range))
+        .collect());
 }
 
 /// Replaces the lights in the preview, the count has to be the same as when it was started

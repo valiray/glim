@@ -101,6 +101,7 @@ pub struct Glim {
     pub scene: Scene,
     pub meshes: [Mesh; GEOMETRIES_VARIANTS],
 
+    pub preview_emissions: Vec<[f32; 2]>,
     pub cpu_lights: Vec<Light>,
     // cpu_lights[i] was added as light cpu_lights_source_index[i], empty if not sorted
     pub cpu_lights_source_index: Vec<u32>,
@@ -707,7 +708,9 @@ fn render_preview(app: &mut Glim) {
     update_render_target(app, &preview_settings);
     bind_preview_shader(app);
 
+    let mut emissions = upload_buffer_or_empty(&app.vk, "Preview emissions", &app.preview_emissions, 8);
     let mut push = PreviewPushConstants {
+        emissions: emissions.gpu_address,
         rt: app.rt_data(),
         sample_index: 0,
         sample_count: app.config.direct_emission_samples,
@@ -755,6 +758,15 @@ fn render_preview(app: &mut Glim) {
         match &frame.camera {
             Some(camera) => apply_host_camera(app, camera),
             None => update_camera(app, &frame.input, delta_time),
+        }
+
+        if let Some(values) = app.job.take_emissions() {
+            if values.len() == app.preview_emissions.len() && values != app.preview_emissions {
+                let bytes = unsafe { values.align_to::<u8>().1 };
+                app.vk.upload_buffer(bytes, emissions.buffer);
+                app.preview_emissions = values;
+                app.preview_initialized = false;
+            }
         }
 
         if let Some(lights) = app.job.take_lights() {
@@ -828,6 +840,7 @@ fn render_preview(app: &mut Glim) {
     }
 
     unsafe { app.vk.device.device_wait_idle().unwrap() };
+    emissions.destroy(&app.vk);
     host.destroy(&mut app.vk);
 }
 
@@ -1316,6 +1329,7 @@ impl Glim {
             job: Arc::new(JobShared::new(config.coordinate_system)),
             setup_failed: false,
             config: config,
+            preview_emissions: Vec::new(),
             cpu_lights: Vec::new(),
             cpu_lights_source_index: Vec::new(),
             preview_shader: ComputeShader::null(),

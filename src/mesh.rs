@@ -218,6 +218,17 @@ fn compute_chart_ids(vertices: &[Vertex], indices: &[u32], vertex_base: u32) -> 
         .collect()
 }
 
+pub fn emission_settings(multiplier: f32, range: f32) -> [f32; 2] {
+    let multiplier = if multiplier.is_finite() { multiplier.max(0.0) } else { 1.0 };
+    // Precompute the range term of 1 + 8 * r²/(1+r²) * d²/(1+d²).
+    let boost = if range.is_finite() && range > 0.0 {
+        8.0 / (1.0 + range.recip().powi(2))
+    } else {
+        0.0
+    };
+    [multiplier, boost]
+}
+
 impl Mesh {
     /// per triangle emission multiplier, stored in the main uvs
     #[inline]

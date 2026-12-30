@@ -119,6 +119,7 @@ struct Surface
     bool shadowTerminator;
     // per renderer emission scale, use SampleSurfaceEmission
     float emissionMultiplier;
+    float emissionBoost;
     uint resolution;
 
     uint2 coords;
@@ -172,8 +173,14 @@ struct Surface
         surface.backfaceGI = v0.BackfaceGI();
         surface.emissive = v0.Emissive();
         surface.shadowTerminator = v0.ShadowTerminator();
-        // stored in the free z of the third main uv entry, see mesh.rs
-        surface.emissionMultiplier = surface.emissive ? LoadFloat4(Push.rt.mainUVs, primitiveID * 3 + 2).z : 0.0;
+        // stored in the free zw of the third main uv entry, see mesh.rs
+        float2 emissionSettings = surface.emissive ? LoadFloat4(Push.rt.mainUVs, primitiveID * 3 + 2).zw : float2(0.0);
+#ifdef PREVIEW_EMISSION_TABLE
+        if (surface.emissive)
+            emissionSettings = Push.emissions[uint(emissionSettings.x)];
+#endif
+        surface.emissionMultiplier = emissionSettings.x;
+        surface.emissionBoost = emissionSettings.y;
         surface.resolution = v0.Resolution();
         surface.coords = clamp(int2(floor(uv * surface.resolution)), 0, int2(surface.resolution) - 1);
         return surface;

@@ -155,6 +155,8 @@ namespace Glim
             return depth;
         }
 
+        public readonly List<MeshRenderer> previewEmitters = new();
+
         /// <summary>
         /// Meshes and alpha textures are added to the app while collecting the scene, everything else in Bake.Start
         /// </summary>
@@ -165,7 +167,7 @@ namespace Glim
                 throw new InvalidOperationException("Lightmap Mode is set to an unknown value, select it again in the lightmapper settings.");
             }
 
-            var exporter = new SceneExporter(app);
+            var exporter = new SceneExporter(app, config.is_preview ? previewEmitters : null);
 
             this.lightmapMode = lightmapper.lightmapMode;
             this.reflectionProbesSuperSampling = lightmapper.reflectionProbesSuperSampling;

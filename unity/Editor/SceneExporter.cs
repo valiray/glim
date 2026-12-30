@@ -27,8 +27,11 @@ namespace Glim
         readonly List<Material> _sharedMaterials = new();
         readonly List<Bindings.InstanceMaterial> _materials = new();
 
-        public SceneExporter(IntPtr app)
+        readonly List<MeshRenderer> _previewEmitters;
+
+        public SceneExporter(IntPtr app, List<MeshRenderer> previewEmitters = null)
         {
+            _previewEmitters = previewEmitters;
             _app = app;
         }
 
@@ -148,6 +151,7 @@ namespace Glim
                 lightmap_offset = new Vector2(scaleOffset.z, scaleOffset.w),
                 output_scale = new Vector2(outputScaleOffset.x, outputScaleOffset.y),
                 output_offset = new Vector2(outputScaleOffset.z, outputScaleOffset.w),
+                emission_range = rendererSettings ? rendererSettings.emissionRange : 0f,
                 emission_multiplier = rendererSettings ? Mathf.Max(0.0f, rendererSettings.emissionMultiplier) : 1.0f,
                 fix_seams = mr.stitchLightmapSeams,
                 no_shadows = mr.shadowCastingMode == ShadowCastingMode.Off,
@@ -157,7 +161,7 @@ namespace Glim
             var uvStream = mr.enlightenVertexStream ? mr.enlightenVertexStream : mr.additionalVertexStreams;
             if (!uvStream || !uvStream.HasVertexAttribute(VertexAttribute.TexCoord1))
             {
-                AddInstance(instance);
+                AddInstance(instance, mr);
                 return;
             }
 
@@ -174,7 +178,7 @@ namespace Glim
             fixed (Vector2* outputUvs = output?.uvs)
             {
                 instance.output_uvs = outputUvs;
-                AddInstance(instance);
+                AddInstance(instance, mr);
             }
         }
 
@@ -221,10 +225,12 @@ namespace Glim
             });
         }
 
-        void AddInstance(Bindings.Instance instance)
+        void AddInstance(Bindings.Instance instance, MeshRenderer renderer = null)
         {
             if (_materials.Count > 0)
             {
+                if (_previewEmitters != null && _materials.Exists(m => m.emissive))
+                    _previewEmitters.Add(renderer);
                 Bindings.app_add_instance(_app, instance, _materials.ToArray(), (uint)_materials.Count);
             }
         }

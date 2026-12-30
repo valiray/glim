@@ -166,7 +166,7 @@ void main(uint3 threadID: SV_DispatchThreadID)
 
         if (!backface)
         {
-            float3 emission = SampleSurfaceEmission(surface);
+            float3 emission = SampleIncidentEmission(surface, probePosition);
 
             if (surface.emissive && any(emission > 0.0))
             {
